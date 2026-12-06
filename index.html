@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#07061a">
+  <title>Film picker</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="scene" aria-hidden="true">
+    <span class="orb o1"></span>
+    <span class="orb o2"></span>
+    <span class="orb o3"></span>
+    <div class="floor"></div>
+  </div>
+
+  <header class="top">
+    <div class="brand">
+      <div class="ticket" aria-hidden="true"><span></span><span></span></div>
+      <h1>Film picker</h1>
+    </div>
+    <nav class="tabs" aria-label="Views">
+      <button type="button" class="tab" data-view="pick" aria-pressed="true">Pick</button>
+      <button type="button" class="tab" data-view="list" aria-pressed="false">My list</button>
+      <button type="button" class="tab" data-view="backup" aria-pressed="false">Backup</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- Pick view -->
+    <section id="view-pick" class="view" aria-labelledby="pick-title">
+      <h2 id="pick-title" class="visually-hidden">Pick a film</h2>
+      <form id="pick-form" class="card filters">
+        <label>
+          Mood
+          <select id="filter-mood">
+            <option value="any">Any mood</option>
+            <option value="light">Light</option>
+            <option value="serious">Serious</option>
+            <option value="family">Family</option>
+          </select>
+        </label>
+        <label>
+          Maximum length
+          <select id="filter-minutes">
+            <option value="0">Any length</option>
+            <option value="90">Up to 90 min</option>
+            <option value="120" selected>Up to 2 hours</option>
+            <option value="150">Up to 2½ hours</option>
+            <option value="180">Up to 3 hours</option>
+          </select>
+        </label>
+        <button type="submit" class="primary">Pick one</button>
+      </form>
+
+      <div id="pick-result" aria-live="polite"></div>
+    </section>
+
+    <!-- My list view -->
+    <section id="view-list" class="view" aria-labelledby="list-title" hidden>
+      <h2 id="list-title" class="visually-hidden">My list</h2>
+      <form id="add-form" class="card add-form" novalidate>
+        <label class="full">
+          Title
+          <input id="add-title" type="text" required maxlength="200" autocomplete="off">
+        </label>
+        <label>
+          Mood
+          <select id="add-mood">
+            <option value="light">Light</option>
+            <option value="serious">Serious</option>
+            <option value="family">Family</option>
+          </select>
+        </label>
+        <label>
+          Minutes
+          <input id="add-minutes" type="number" inputmode="numeric" min="1" max="1000" step="1" value="90" required>
+        </label>
+        <label class="full">
+          <span>Link <span class="muted">(optional)</span></span>
+          <input id="add-link" type="url" placeholder="https://…" autocomplete="off">
+        </label>
+        <p id="add-error" class="error full" role="alert"></p>
+        <button type="submit" class="primary full">Add film</button>
+      </form>
+
+      <p id="list-empty" class="empty">Add your first film.</p>
+
+      <div id="unwatched-block">
+        <h3>To watch <span id="unwatched-count" class="count"></span></h3>
+        <ul id="unwatched-list" class="films"></ul>
+      </div>
+      <div id="watched-block">
+        <h3>Watched <span id="watched-count" class="count"></span></h3>
+        <ul id="watched-list" class="films"></ul>
+      </div>
+    </section>
+
+    <!-- Backup view -->
+    <section id="view-backup" class="view" aria-labelledby="backup-title" hidden>
+      <h2 id="backup-title" class="visually-hidden">Backup</h2>
+      <div class="card backup">
+        <p>Your list lives only in this browser. Export it to keep a copy or move it to another device.</p>
+        <button type="button" id="export-btn" class="primary">Export JSON</button>
+        <label class="file-btn">
+          <input type="file" id="import-file" accept="application/json,.json">
+          <span>Import JSON</span>
+        </label>
+        <p id="backup-msg" class="muted" role="status"></p>
+      </div>
+    </section>
+  </main>
+
+  <template id="film-item">
+    <li class="film">
+      <div class="film-info">
+        <span class="film-title"></span>
+        <span class="film-meta"></span>
+      </div>
+      <div class="film-actions">
+        <button type="button" class="small toggle"></button>
+        <button type="button" class="small danger delete" aria-label="Delete">Delete</button>
+      </div>
+    </li>
+  </template>
+
+  <script src="app.js"></script>
+</body>
+</html>
