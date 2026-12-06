@@ -119,40 +119,48 @@ const addLink = document.getElementById('add-link');
 const addError = document.getElementById('add-error');
 const itemTemplate = document.getElementById('film-item');
 
-addForm.addEventListener('submit', (e) => {
-  e.preventDefault();
-  addError.textContent = '';
+/**
+ * Reads and validates a film form (shared by Add and Edit).
+ * Returns the clean values, or null after showing the error and focusing the field.
+ */
+function readFilmForm({ title: titleEl, mood: moodEl, minutes: minutesEl, link: linkEl }, errorEl) {
+  errorEl.textContent = '';
+  const fail = (msg, el) => {
+    errorEl.textContent = msg;
+    el.focus();
+    return null;
+  };
 
-  const title = addTitle.value.trim();
-  const minutes = Number(addMinutes.value);
-  let link = addLink.value.trim();
+  const title = titleEl.value.trim();
+  const minutes = Number(minutesEl.value);
+  let link = linkEl.value.trim();
 
-  if (!title) {
-    addError.textContent = 'Please enter a title.';
-    addTitle.focus();
-    return;
-  }
-  if (!Number.isFinite(minutes) || minutes <= 0) {
-    addError.textContent = 'Minutes must be a positive number.';
-    addMinutes.focus();
-    return;
+  if (!title) return fail('Please enter a title.', titleEl);
+  if (minutesEl.value.trim() === '' || !Number.isFinite(minutes) || minutes <= 0) {
+    return fail('Minutes must be a positive number.', minutesEl);
   }
   if (link && !/^https?:\/\//i.test(link)) link = 'https://' + link;
   if (link && !isSafeLink(link)) {
-    addError.textContent = 'That link doesn’t look right. Use a web address or leave it empty.';
-    addLink.focus();
-    return;
+    return fail('That link doesn’t look right. Use a web address or leave it empty.', linkEl);
   }
 
-  state.films.push({
-    id: newId(),
+  return {
     title,
-    mood: MOODS.includes(addMood.value) ? addMood.value : 'light',
+    mood: MOODS.includes(moodEl.value) ? moodEl.value : 'light',
     minutes: Math.round(minutes),
     link,
-    watched: false,
-    addedAt: today(),
-  });
+  };
+}
+
+addForm.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const values = readFilmForm(
+    { title: addTitle, mood: addMood, minutes: addMinutes, link: addLink },
+    addError
+  );
+  if (!values) return;
+
+  state.films.push({ id: newId(), ...values, watched: false, addedAt: today() });
   save();
 
   addTitle.value = '';
@@ -160,6 +168,7 @@ addForm.addEventListener('submit', (e) => {
   addLink.value = '';
   addTitle.focus();
   renderList();
+  showToast(`Added “${values.title}”.`);
 });
 
 function filmMeta(film, container) {
@@ -179,6 +188,10 @@ function buildItem(film) {
   const li = itemTemplate.content.firstElementChild.cloneNode(true);
   li.querySelector('.film-title').textContent = film.title;
   filmMeta(film, li.querySelector('.film-meta'));
+
+  const edit = li.querySelector('.edit');
+  edit.setAttribute('aria-label', `Edit ${film.title}`);
+  edit.addEventListener('click', () => openEdit(film.id));
 
   const toggle = li.querySelector('.toggle');
   toggle.textContent = film.watched ? 'Unwatch' : 'Watched';
@@ -227,6 +240,104 @@ function deleteFilm(id) {
   if (currentPickId === id) currentPickId = null;
   save();
   renderList();
+}
+
+// ---------- Edit ----------
+
+const editDialog = document.getElementById('edit-dialog');
+const editForm = document.getElementById('edit-form');
+const editFields = {
+  title: document.getElementById('edit-title'),
+  mood: document.getElementById('edit-mood'),
+  minutes: document.getElementById('edit-minutes'),
+  link: document.getElementById('edit-link'),
+};
+const editWatched = document.getElementById('edit-watched');
+const editError = document.getElementById('edit-error');
+let editingId = null;
+
+function editSnapshot() {
+  return JSON.stringify([
+    editFields.title.value, editFields.mood.value, editFields.minutes.value,
+    editFields.link.value, editWatched.checked,
+  ]);
+}
+let editInitial = '';
+
+function openEdit(id) {
+  const film = state.films.find((f) => f.id === id);
+  if (!film) return;
+  editingId = id;
+  editFields.title.value = film.title;
+  editFields.mood.value = film.mood;
+  editFields.minutes.value = String(film.minutes);
+  editFields.link.value = film.link;
+  editWatched.checked = film.watched;
+  editError.textContent = '';
+  editInitial = editSnapshot();
+  editDialog.showModal();
+  editFields.title.focus();
+}
+
+/** Closes the editor; asks first if there are unsaved changes. */
+function closeEdit(force = false) {
+  if (!force && editSnapshot() !== editInitial && !confirm('Discard your changes?')) return;
+  editingId = null;
+  editDialog.close();
+}
+
+document.getElementById('edit-cancel').addEventListener('click', () => closeEdit());
+
+// Esc key: route through closeEdit so unsaved changes are protected.
+editDialog.addEventListener('cancel', (e) => {
+  e.preventDefault();
+  closeEdit();
+});
+
+// Click on the dimmed backdrop (outside the form) also closes.
+editDialog.addEventListener('click', (e) => {
+  if (e.target === editDialog) closeEdit();
+});
+
+editForm.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const film = state.films.find((f) => f.id === editingId);
+  if (!film) return closeEdit(true);
+
+  if (editSnapshot() === editInitial) {
+    closeEdit(true);
+    showToast('No changes to save.');
+    return;
+  }
+
+  const values = readFilmForm(editFields, editError);
+  if (!values) return;
+
+  Object.assign(film, values, { watched: editWatched.checked });
+  save();
+  closeEdit(true);
+
+  renderList();
+  if (!views.pick.hidden) renderPick();
+  showToast(`Saved changes to “${film.title}”.`);
+});
+
+// ---------- Confirmation toast ----------
+
+const toast = document.getElementById('toast');
+let toastTimer = 0;
+
+function showToast(message) {
+  toast.textContent = message;
+  toast.hidden = false;
+  toast.classList.remove('show');
+  void toast.offsetWidth; // restart the entry animation
+  toast.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    toast.classList.remove('show');
+    toast.hidden = true;
+  }, 3200);
 }
 
 // ---------- Pick ----------
@@ -331,7 +442,12 @@ function renderPick(showNothing = false) {
   anotherBtn.disabled = matchingFilms().length < 2;
   anotherBtn.addEventListener('click', () => pick(true));
 
-  actions.append(watchedBtn, anotherBtn);
+  const editBtn = document.createElement('button');
+  editBtn.type = 'button';
+  editBtn.textContent = 'Edit';
+  editBtn.addEventListener('click', () => openEdit(film.id));
+
+  actions.append(watchedBtn, anotherBtn, editBtn);
   card.append(actions);
   pickResult.replaceChildren(card);
 }
