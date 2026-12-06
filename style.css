@@ -611,6 +611,127 @@ h3 {
   .result-title { font-size: 1.5rem; }
 }
 
+/* ---------- Edit dialog ---------- */
+
+.edit-dialog {
+  width: min(520px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  overflow: auto;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: var(--radius);
+  color: var(--text);
+  background: linear-gradient(160deg, rgba(40, 32, 90, 0.96), rgba(16, 13, 42, 0.98));
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.2) inset,
+    0 40px 80px -20px rgba(124, 92, 255, 0.55),
+    0 20px 40px -10px rgba(0, 0, 0, 0.8);
+}
+
+.edit-dialog[open] {
+  animation: dialog-in 0.45s cubic-bezier(0.2, 0.9, 0.25, 1.1);
+}
+
+.edit-dialog::backdrop {
+  background: rgba(4, 3, 16, 0.6);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+@keyframes dialog-in {
+  from { opacity: 0; transform: perspective(900px) rotateX(-25deg) translateY(30px) scale(0.92); }
+  to   { opacity: 1; transform: none; }
+}
+
+.edit-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 14px;
+  padding: 20px;
+}
+
+.edit-form h2 {
+  grid-column: 1 / -1;
+  margin: 0 0 2px;
+  font-size: 1.2rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+label.check {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.95rem;
+  color: var(--text);
+  cursor: pointer;
+  min-height: 44px;
+}
+
+label.check input {
+  width: 22px;
+  height: 22px;
+  min-height: 0;
+  margin: 0;
+  accent-color: var(--violet);
+  box-shadow: none;
+  flex-shrink: 0;
+}
+
+.dialog-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+  margin-top: 4px;
+}
+
+.dialog-actions button { flex: 1; max-width: 200px; }
+
+/* ---------- Confirmation toast ---------- */
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: max(20px, env(safe-area-inset-bottom));
+  z-index: 20;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  padding: 12px 18px 12px 44px;
+  border-radius: 14px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  color: var(--text);
+  background: linear-gradient(160deg, rgba(46, 230, 214, 0.22), rgba(124, 92, 255, 0.3)), rgba(16, 13, 42, 0.95);
+  border: 1px solid rgba(46, 230, 214, 0.45);
+  box-shadow: 0 18px 40px -10px rgba(0, 0, 0, 0.8), 0 0 24px -6px rgba(46, 230, 214, 0.5);
+  transform: translateX(-50%);
+}
+
+.toast::before {
+  content: "✓";
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  translate: 0 -50%;
+  width: 20px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-size: 0.75rem;
+  color: var(--bg-0);
+  background: var(--cyan);
+}
+
+.toast.show {
+  animation: toast-in 0.5s cubic-bezier(0.2, 0.9, 0.25, 1.2);
+}
+
+@keyframes toast-in {
+  from { opacity: 0; transform: translateX(-50%) perspective(600px) rotateX(70deg) translateY(30px); }
+  to   { opacity: 1; transform: translateX(-50%); }
+}
+
 /* Respect users who ask for less motion: keep depth, drop movement. */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

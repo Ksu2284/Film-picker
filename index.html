@@ -112,6 +112,44 @@
     </section>
   </main>
 
+  <!-- Edit film -->
+  <dialog id="edit-dialog" class="edit-dialog" aria-labelledby="edit-heading">
+    <form id="edit-form" class="edit-form" novalidate>
+      <h2 id="edit-heading">Edit film</h2>
+      <label class="full">
+        Title
+        <input id="edit-title" type="text" required maxlength="200" autocomplete="off">
+      </label>
+      <label>
+        Mood
+        <select id="edit-mood">
+          <option value="light">Light</option>
+          <option value="serious">Serious</option>
+          <option value="family">Family</option>
+        </select>
+      </label>
+      <label>
+        Minutes
+        <input id="edit-minutes" type="number" inputmode="numeric" min="1" max="1000" step="1" required>
+      </label>
+      <label class="full">
+        <span>Link <span class="muted">(optional, clear it to remove)</span></span>
+        <input id="edit-link" type="url" placeholder="https://…" autocomplete="off">
+      </label>
+      <label class="check full">
+        <input id="edit-watched" type="checkbox">
+        <span>Already watched</span>
+      </label>
+      <p id="edit-error" class="error full" role="alert"></p>
+      <div class="dialog-actions full">
+        <button type="button" id="edit-cancel">Cancel</button>
+        <button type="submit" class="primary">Save changes</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
   <template id="film-item">
     <li class="film">
       <div class="film-info">
@@ -119,6 +157,7 @@
         <span class="film-meta"></span>
       </div>
       <div class="film-actions">
+        <button type="button" class="small edit">Edit</button>
         <button type="button" class="small toggle"></button>
         <button type="button" class="small danger delete" aria-label="Delete">Delete</button>
       </div>
